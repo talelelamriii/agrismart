@@ -41,3 +41,25 @@ utilisateurs/{uid}/interventions/{id}   journal des irrigations et engrais
 - Semaine 6 : notification quotidienne (tâche planifiée), alerte sirocco, tests sur téléphone.
 
 Ce code n'a pas encore été compilé : lancer `flutter analyze` après l'installation et corriger les éventuels avertissements de version.
+
+## Fonctionnalités (version 1.0)
+
+| Domaine | Ce que fait l'application |
+|---|---|
+| Langue | Choix au premier lancement, français ou arabe (interface de droite à gauche), modifiable dans le profil |
+| Compte | Inscription (connexion automatique), connexion, mot de passe oublié, profil, déconnexion, suppression du compte |
+| Parcelles | Ajout en 3 étapes avec carte OpenStreetMap et bouton « Ma position » (GPS), modification, suppression |
+| Conseils | Irrigation du jour (FAO-56), engrais décalé avant pluie ou sirocco, météo 7 jours, « J'ai irrigué » avec annulation |
+| Calendrier | Programme des 7 prochains jours, toutes parcelles |
+| Journal | Historique, bilan du mois, ajout manuel, modification, suppression |
+| Notifications | Conseil du matin à l'heure choisie, alertes météo la veille à 18 h (programmées sur le téléphone, sans serveur) |
+| Alertes météo (V2) | Sirocco, fortes pluies, vent fort, avec conseils adaptés |
+| Économies (V2) | Eau utilisée par semaine comparée à la pratique habituelle, m³ et dinars économisés |
+| Expert agronome | Modifie les coefficients Kc, les doses d'engrais et les règles de calcul pour tous les agriculteurs |
+| Hors ligne | Dernière météo et données Firestore gardées sur le téléphone |
+
+## Mise en place sur Firebase (une seule fois)
+
+1. **Règles de sécurité** : console Firebase → Firestore Database → onglet **Règles** → coller le contenu de `firestore.rules` → **Publier**.
+2. **Compte expert agronome** : Firestore → collection `utilisateurs` → document du compte → champ `role` → valeur `expert`.
+   Ce rôle ne peut pas être obtenu depuis l'application (les règles l'interdisent).

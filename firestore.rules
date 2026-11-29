@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Règles de sécurité AgriSmart.
+// À coller dans la console Firebase : Firestore Database → onglet « Règles » → Publier.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null;
+    }
+
+    function proprietaire(uid) {
+      return connecte() && request.auth.uid == uid;
+    }
+
+    function estExpert() {
+      return connecte()
+        && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role == 'expert';
+    }
+
+    // Profil : chacun ne voit et ne modifie que le sien.
+    // Le rôle est « agriculteur » à la création et ne peut jamais être changé depuis l'application
+    // (un expert est désigné à la main dans la console Firebase).
+    match /utilisateurs/{uid} {
+      allow read, delete: if proprietaire(uid);
+      allow create: if proprietaire(uid)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'agriculteur');
+      allow update: if proprietaire(uid)
+        && (!('role' in request.resource.data) || request.resource.data.role == resource.data.get('role', 'agriculteur'));
+
+      // Parcelles et journal : réservés à leur propriétaire.
+      match /parcelles/{parcelleId} {
+        allow read, write: if proprietaire(uid);
+      }
+      match /interventions/{interventionId} {
+        allow read, write: if proprietaire(uid);
+      }
+    }
+
+    // Référentiel agronomique : lu par tous les comptes, modifié seulement par l'expert agronome.
+    match /referentiel/{doc} {
+      allow read: if connecte();
+      allow write: if estExpert();
+    }
+
+    // Tout le reste est fermé.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -36,6 +36,13 @@ class Parcelle {
   int joursDepuisPlantation(DateTime aujourdhui) =>
       datePlantation == null ? 9999 : aujourdhui.difference(datePlantation!).inDays;
 
+  /// Copie de la parcelle avec l'identifiant attribué par Firestore.
+  Parcelle avecId(String nouvelId) => Parcelle(
+        id: nouvelId, nom: nom, codeCulture: codeCulture, codeSol: codeSol, codeIrrigation: codeIrrigation,
+        surfaceHa: surfaceHa, latitude: latitude, longitude: longitude, localite: localite,
+        datePlantation: datePlantation, debitPompeM3h: debitPompeM3h, reserveEau: reserveEau,
+      );
+
   factory Parcelle.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final m = doc.data()!;
     return Parcelle(

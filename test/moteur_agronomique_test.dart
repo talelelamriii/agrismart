@@ -42,4 +42,15 @@ void main() {
     expect(r.datePrevue, lundi.add(const Duration(days: 6))); // dimanche
     expect(r.doseKg, 50);
   });
+  test('programme de la semaine : aujourd\'hui en premier, même dose que le conseil', () {
+    final plan = moteur.planIrrigation(tomates(), prev);
+    expect(plan.first.jour, 0);
+    expect(plan.first.volumeM3, closeTo(moteur.besoinIrrigation(tomates(), prev)!.volumeM3, 0.01));
+    expect(plan.map((i) => i.jour).toSet().length, plan.length); // un seul arrosage par jour
+  });
+
+  test('programme de la semaine : rien aujourd\'hui si la réserve est pleine', () {
+    final plan = moteur.planIrrigation(tomates(reserve: 0.85), prev);
+    expect(plan.where((i) => i.jour == 0), isEmpty);
+  });
 }
