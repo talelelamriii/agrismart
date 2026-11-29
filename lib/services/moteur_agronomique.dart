@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import '../data/referentiel.dart';
+import '../l10n/l10n.dart';
 import '../models/enums.dart';
+import '../models/irrigation_prevue.dart';
 import '../models/parcelle.dart';
 import '../models/prevision_meteo.dart';
 import '../models/recommandation.dart';
@@ -52,10 +54,13 @@ class MoteurAgronomique {
       volumeM3: volumeM3,
       dureeH: dureeH,
       explication: [
-        'Vos cultures (${culture.nom.toLowerCase()}) consomment environ ${etcAujourdhui.toStringAsFixed(1)} mm d\'eau par jour.',
-        pluie48h == 0 ? 'Aucune pluie n\'est prévue dans les 48 heures.' : 'Seulement ${pluie48h.toStringAsFixed(0)} mm de pluie prévus dans les 48 heures.',
-        'La réserve d\'eau du sol est à ${(p.reserveEau * 100).round()} %.',
-        '${systeme.nom} : on ajoute ${((1 / systeme.efficience - 1) * 100).round()} % pour les pertes.',
+        t("Vos cultures ({culture}) consomment environ {etc} mm d'eau par jour.",
+            {'culture': t(culture.nom), 'etc': etcAujourdhui.toStringAsFixed(1).replaceAll('.', ',')}),
+        pluie48h == 0
+            ? t("Aucune pluie n'est prévue dans les 48 heures.")
+            : t('Seulement {mm} mm de pluie prévus dans les 48 heures.', {'mm': pluie48h.toStringAsFixed(0)}),
+        t("La réserve d'eau du sol est à {pct} %.", {'pct': (p.reserveEau * 100).round()}),
+        t('{systeme} : on ajoute {pct} % pour les pertes.', {'systeme': t(systeme.nom), 'pct': ((1 / systeme.efficience - 1) * 100).round()}),
       ],
     );
   }
@@ -96,9 +101,50 @@ class MoteurAgronomique {
       doseKg: plan.doseKgHa * p.surfaceHa,
       engrais: plan.engrais,
       explication: [
-        if (jour != plan.delaiJours) 'Apport décalé : forte pluie ou sirocco prévu.',
-        'Dose de référence : ${plan.doseKgHa.toStringAsFixed(0)} kg/ha.',
+        if (jour != plan.delaiJours) t('Apport décalé : forte pluie ou sirocco prévu.'),
+        t('Dose de référence : {dose} kg/ha.', {'dose': plan.doseKgHa.toStringAsFixed(0)}),
       ],
+    );
+  }
+
+  /// Programme de la semaine : aujourd'hui (même règle que [besoinIrrigation]),
+  /// puis chaque matin où la réserve simulée passe sous le seuil sans pluie prévue sous 48 h.
+  List<IrrigationPrevue> planIrrigation(Parcelle p, List<PrevisionMeteo> prev) {
+    if (prev.length < 3) return const [];
+    final ru = Referentiel.sols[p.codeSol]!.reserveUtileMm;
+    final plan = <IrrigationPrevue>[];
+    final aujourdhui = besoinIrrigation(p, prev);
+    var reserve = p.reserveEau * ru;
+    for (var d = 0; d < prev.length; d++) {
+      final pluie48h = prev[d].pluieMm + (d + 1 < prev.length ? prev[d + 1].pluieMm : 0);
+      final irriguer = d == 0
+          ? aujourdhui != null
+          : reserve < Referentiel.seuilReserve * ru && pluie48h < Referentiel.pluieAnnuleIrrigationMm;
+      if (irriguer) {
+        plan.add(_dose(p, prev, d));
+        reserve = Referentiel.reserveApresIrrigation * ru;
+      }
+      reserve = math.min(ru, reserve + Referentiel.partPluieEfficace * prev[d].pluieMm);
+      reserve = math.max(0.0, reserve - calculerETc(p, prev[d], prev[d].date));
+    }
+    return plan;
+  }
+
+  IrrigationPrevue _dose(Parcelle p, List<PrevisionMeteo> prev, int debut) {
+    final systeme = Referentiel.irrigations[p.codeIrrigation]!;
+    var besoin = 0.0;
+    for (var d = debut; d < math.min(debut + 3, prev.length); d++) {
+      besoin += calculerETc(p, prev[d], prev[d].date) - Referentiel.partPluieEfficace * prev[d].pluieMm;
+    }
+    besoin = math.max(4.0, besoin);
+    final hauteurMm = besoin / systeme.efficience;
+    final volumeM3 = hauteurMm * 10 * p.surfaceHa;
+    return IrrigationPrevue(
+      jour: debut,
+      date: prev[debut].date,
+      hauteurMm: hauteurMm,
+      volumeM3: volumeM3,
+      dureeH: p.debitPompeM3h > 0 ? volumeM3 / p.debitPompeM3h : null,
     );
   }
 
