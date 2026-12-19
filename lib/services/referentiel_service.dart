@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/base.dart';
 import '../data/referentiel.dart';
 
 /// Lit et enregistre le référentiel de l'expert agronome (document « referentiel/actuel »).
 class ReferentielService {
-  final _doc = FirebaseFirestore.instance.collection('referentiel').doc('actuel');
+  final _doc = base.collection('referentiel').doc('actuel');
 
   /// Appelé après la connexion. Sans réseau ni document, les valeurs FAO-56 de départ restent.
   Future<void> charger() async {

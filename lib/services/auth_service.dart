@@ -28,9 +28,11 @@ class AuthService {
   /// puis les données sont effacées avant le compte lui-même.
   Future<void> supprimerCompte(String motDePasse, Future<void> Function() effacerDonnees) async {
     final user = _auth.currentUser;
-    if (user == null || user.email == null) return;
-    await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: motDePasse));
+    if (user == null || user.email == null) throw FirebaseAuthException(code: 'requires-recent-login');
+    await user
+        .reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: motDePasse))
+        .timeout(const Duration(seconds: 20));
     await effacerDonnees();
-    await user.delete();
+    await user.delete().timeout(const Duration(seconds: 20));
   }
 }

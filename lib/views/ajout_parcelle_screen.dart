@@ -232,6 +232,25 @@ class _AjoutParcelleScreenState extends State<AjoutParcelleScreen> {
         ],
       );
 
+  /// Cultures rangées par famille (maraîchage, céréales, arbres) pour s'y retrouver parmi une trentaine.
+  Widget _choixCulture() {
+    final restants = Referentiel.cultures.keys.toSet();
+    final groupes = <(String, List<String>)>[
+      for (final e in Referentiel.groupes.entries) (e.key, [for (final c in e.value) if (restants.remove(c)) c]),
+    ];
+    if (restants.isNotEmpty) groupes.add(('Autres cultures', restants.toList()));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (final (titre, codes) in groupes)
+        if (codes.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(t(titre), style: const TextStyle(color: AgriColors.gris, fontWeight: FontWeight.w600, fontSize: 13)),
+          ),
+          _choix([for (final c in codes) (c, t(Referentiel.cultures[c]!.nom))], culture, (v) => culture = v),
+        ],
+    ]);
+  }
+
   StepState _etat(int i) => etape > i ? StepState.complete : StepState.indexed;
 
   @override
@@ -346,7 +365,7 @@ class _AjoutParcelleScreenState extends State<AjoutParcelleScreen> {
                 isActive: etape >= 1,
                 state: _etat(1),
                 content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _choix([for (final c in Referentiel.cultures.values) (c.code, t(c.nom))], culture, (v) => culture = v),
+                  _choixCulture(),
                   if (!_perenne) ...[
                     const SizedBox(height: 12),
                     _titre(t('Où en est la culture ?')),

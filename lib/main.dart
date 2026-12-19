@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'controllers/assistant_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/journal_controller.dart';
 import 'controllers/parcelle_controller.dart';
@@ -11,6 +14,7 @@ import 'controllers/reglages_controller.dart';
 import 'firebase_options.dart'; // généré par « flutterfire configure »
 import 'repositories/intervention_repository.dart';
 import 'repositories/parcelle_repository.dart';
+import 'services/assistant_service.dart';
 import 'services/auth_service.dart';
 import 'services/meteo_service.dart';
 import 'services/moteur_agronomique.dart';
@@ -23,9 +27,15 @@ import 'views/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  debugPrint('AgriSmart : démarrage de Firebase…');
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  debugPrint('AgriSmart : lecture des réglages…');
   final prefs = await SharedPreferences.getInstance();
-  await RappelService.instance.initialiser();
+  debugPrint('AgriSmart : affichage de l’application.');
+  // Les notifications démarrent en arrière-plan : elles ne doivent jamais bloquer l'écran.
+  unawaited(RappelService.instance.initialiser().timeout(const Duration(seconds: 10), onTimeout: () {
+    debugPrint('AgriSmart : notifications trop lentes à démarrer, ignorées pour cette session.');
+  }));
   final parcelles = ParcelleRepository();
   final interventions = InterventionRepository();
   runApp(MultiProvider(
@@ -37,6 +47,7 @@ Future<void> main() async {
         create: (_) => RecommandationController(const MoteurAgronomique(), MeteoService(null, prefs), interventions, parcelles),
       ),
       ChangeNotifierProvider(create: (_) => JournalController(interventions)),
+      ChangeNotifierProvider(create: (_) => AssistantController(AssistantService())),
     ],
     child: const AgriSmartApp(),
   ));

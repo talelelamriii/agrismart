@@ -4,9 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
-import '../l10n/l10n.dart';
-
+import '../data/base.dart';
 import '../data/gouvernorats.dart';
+import '../l10n/l10n.dart';
 import '../models/agriculteur.dart';
 import '../models/enums.dart';
 import '../services/auth_service.dart';
@@ -15,7 +15,7 @@ import '../services/notification_service.dart';
 class AuthController extends ChangeNotifier {
   final AuthService _auth;
   final NotificationService _notifications;
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db = base;
 
   Agriculteur? utilisateur;
 
@@ -183,8 +183,8 @@ class AuthController extends ChangeNotifier {
   }
 
   Agriculteur _profilParDefaut(String uid, String email) {
-    final base = email.split('@').first.replaceAll(RegExp(r'[._\-0-9]+'), ' ').trim();
-    final nom = base.isEmpty ? 'Agriculteur' : base[0].toUpperCase() + base.substring(1);
+    final debut = email.split('@').first.replaceAll(RegExp(r'[._\-0-9]+'), ' ').trim();
+    final nom = debut.isEmpty ? 'Agriculteur' : debut[0].toUpperCase() + debut.substring(1);
     return Agriculteur(id: uid, nomComplet: nom, email: email, gouvernorat: gouvernoratParDefaut);
   }
 
@@ -199,14 +199,18 @@ class AuthController extends ChangeNotifier {
       await action();
       return true;
     } on FirebaseAuthException catch (e) {
+      debugPrint('Erreur Firebase Auth : ${e.code} ${e.message}');
       codeErreur = e.code;
       erreur = _messageAuth(e.code);
       return false;
     } on FirebaseException catch (e) {
+      debugPrint('Erreur Firebase : ${e.plugin} ${e.code} ${e.message}');
       codeErreur = e.code;
       erreur = e.code == 'unavailable'
           ? t('Pas de connexion Internet. Vérifiez votre réseau puis réessayez.')
-          : t('Une erreur est survenue ({code}). Réessayez.', {'code': e.code});
+          : e.code == 'permission-denied'
+              ? t('Accès refusé par la base de données (règles Firestore).')
+              : t('Une erreur est survenue ({code}). Réessayez.', {'code': e.code});
       return false;
     } on TimeoutException {
       erreur = t('Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.');

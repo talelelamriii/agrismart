@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/base.dart';
 import '../data/referentiel.dart';
 import '../models/parcelle.dart';
 
@@ -9,7 +10,7 @@ import '../models/parcelle.dart';
 const _delaiEcriture = Duration(seconds: 6);
 
 class ParcelleRepository {
-  final _db = FirebaseFirestore.instance;
+  final _db = base;
 
   CollectionReference<Map<String, dynamic>> _col(String uid) =>
       _db.collection('utilisateurs').doc(uid).collection('parcelles');

@@ -119,7 +119,24 @@ class ProfilScreen extends StatelessWidget {
     final parcelles = context.read<ParcelleController>();
     final conseils = context.read<RecommandationController>();
     final journal = context.read<JournalController>();
+    final navigateur = Navigator.of(context);
+    // Fenêtre d'attente : la suppression prend quelques secondes (vérification, effacement, compte).
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 20),
+            Expanded(child: Text(t('Suppression du compte en cours…'))),
+          ]),
+        ),
+      ),
+    );
     final err = await auth.supprimerCompte(motDePasse);
+    navigateur.pop(); // ferme la fenêtre d'attente
     if (err != null) {
       messenger.showSnackBar(SnackBar(content: Text(err)));
       return;

@@ -9,6 +9,7 @@ import '../controllers/parcelle_controller.dart';
 import '../controllers/recommandation_controller.dart';
 import '../controllers/reglages_controller.dart';
 import '../services/rappel_service.dart';
+import 'assistant_screen.dart';
 import 'calendrier_screen.dart';
 import 'conseil_screen.dart';
 import 'dashboard_screen.dart';
@@ -16,7 +17,7 @@ import 'journal_screen.dart';
 import 'profil_screen.dart';
 import 'theme.dart';
 
-/// Écran principal après connexion : 4 onglets en bas (accessibles au pouce).
+/// Écran principal après connexion : 5 onglets en bas (accessibles au pouce).
 class AccueilShell extends StatefulWidget {
   const AccueilShell({super.key});
 
@@ -119,7 +120,7 @@ class _AccueilShellState extends State<AccueilShell> {
   Widget build(BuildContext context) => Scaffold(
         body: IndexedStack(
           index: onglet,
-          children: const [DashboardScreen(), CalendrierScreen(), JournalScreen(), ProfilScreen()],
+          children: const [DashboardScreen(), CalendrierScreen(), JournalScreen(), AssistantScreen(), ProfilScreen()],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: onglet,
@@ -129,6 +130,7 @@ class _AccueilShellState extends State<AccueilShell> {
             NavigationDestination(
                 icon: const Icon(Icons.calendar_month_outlined), selectedIcon: const Icon(Icons.calendar_month), label: t('Calendrier')),
             NavigationDestination(icon: const Icon(Icons.menu_book_outlined), selectedIcon: const Icon(Icons.menu_book), label: t('Journal')),
+            NavigationDestination(icon: const Icon(Icons.eco_outlined), selectedIcon: const Icon(Icons.eco), label: t('Assistant')),
             NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: t('Profil')),
           ],
         ),

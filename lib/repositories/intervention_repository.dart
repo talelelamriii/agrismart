@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../data/base.dart';
 import '../models/intervention.dart';
 
 const _delaiEcriture = Duration(seconds: 6);
 
 class InterventionRepository {
-  final _db = FirebaseFirestore.instance;
+  final _db = base;
 
   CollectionReference<Map<String, dynamic>> _col(String uid) =>
       _db.collection('utilisateurs').doc(uid).collection('interventions');
