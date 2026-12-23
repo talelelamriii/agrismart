@@ -61,7 +61,7 @@ class _CartePositionState extends State<CartePosition> {
             child: const Icon(Icons.location_on, color: AgriColors.rouge, size: 44),
           ),
         ]),
-        SimpleAttributionLayer.singleLink(text: t('© contributeurs OpenStreetMap')),
+        SimpleAttributionWidget(source: Text(t('© contributeurs OpenStreetMap'))),
       ],
     );
   }
