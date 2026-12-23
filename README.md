@@ -1,82 +1,169 @@
-# AgriSmart : premier code (semaine 4)
+# AgriSmart
 
-Squelette de l'application Flutter, organisé comme le diagramme de classes (architecture MVC).
+**AgriSmart** est une application mobile Flutter d'aide à la décision agricole destinée aux agriculteurs tunisiens. Elle fournit des recommandations quotidiennes et expliquées d'**irrigation** et de **fertilisation**, calculées à partir de la méthode agronomique **FAO-56**, du bilan hydrique du sol et des prévisions météorologiques locales.
 
-## Lancer le projet
+---
 
-1. Créer un projet Flutter vide et copier ce dossier par-dessus :
-   `flutter create agrismart` puis remplacer `lib/`, `test/` et `pubspec.yaml`.
-2. `flutter pub get`
-3. Lier Firebase (crée `lib/firebase_options.dart`, absent de ce dossier) :
-   `dart pub global activate flutterfire_cli` puis `flutterfire configure`.
-4. Dans la console Firebase : activer **Authentication > Email/Mot de passe** et créer la base **Cloud Firestore**.
-5. `flutter run`
+## Fonctionnalités
 
-Tester le moteur agronomique seul (sans Firebase ni téléphone) : `flutter test`.
+- **Authentification & profil agriculteur** : inscription et connexion par email/mot de passe (Firebase Auth), choix du gouvernorat et enregistrement du jeton FCM pour les notifications.
+- **Gestion des parcelles** : création guidée en 3 étapes (localisation par gouvernorat, culture, type de sol, système d'irrigation, surface et débit de pompe) et suivi en temps réel de la réserve hydrique.
+- **Conseils d'irrigation expliqués** : calcul de la hauteur d'eau (mm), du volume ($\text{m}^3$) et de la durée de pompage (arrondie à 5 minutes), accompagné des justifications (*« Pourquoi ce conseil ? »*).
+- **Planification de la fertilisation** : recommandation de l'engrais et de la dose adaptée à la surface, avec report automatique en cas de forte pluie ($\ge 10\text{ mm}$) ou de sirocco ($\ge 40\,^\circ\text{C}$).
+- **Journal des interventions** : confirmation en un clic (*« J'ai irrigué »*) qui enregistre l'intervention dans Firestore et met à jour la réserve d'eau du sol.
+- **Prévisions météo à 7 jours** : récupération automatique via l'API gratuite **Open-Meteo** (sans clé API), incluant $ET_0$ FAO, précipitations, température maximale et vent (fuseau `Africa/Tunis`).
+- **29 cultures tunisiennes** rangées par famille (maraîchage, céréales et fourrages, arbres et vigne), avec coefficients Kc FAO-56 et plans d'engrais.
+- **Assistant agronome (chatbot IA)** : questions sur ses parcelles et cultures, **diagnostic d'une plante malade à partir d'une photo** (appareil photo ou galerie), réponses en français, en arabe ou en derja (Gemini via Firebase AI Logic).
+- **Interface bilingue français / arabe** (de droite à gauche), carte OpenStreetMap et GPS, calendrier de la semaine, notifications du matin et alertes météo (sirocco, fortes pluies, vent), suivi des économies d'eau, espace expert agronome, fonctionnement hors ligne.
 
-## Structure (correspond au diagramme de classes)
+---
 
-| Dossier | Couche MVC | Contenu |
-| --- | --- | --- |
-| `lib/models/` | Modèle | Parcelle, Culture, TypeSol, SystemeIrrigation, PrevisionMeteo, Recommandation, Intervention, Agriculteur, énumérations |
-| `lib/data/referentiel.dart` | Modèle | Coefficients FAO-56, sols, systèmes, plans de fertilisation, règles (à valider par l'expert agronome) |
-| `lib/services/` | Modèle | MoteurAgronomique (**calcul des conseils**, `moteur_agronomique.dart`), MeteoService (Open-Meteo), AssistantService (chatbot Gemini), AuthService, NotificationService |
-| `lib/repositories/` | Modèle | Accès à Cloud Firestore : parcelles, interventions |
-| `lib/controllers/` | Contrôleur | AuthController, ParcelleController, RecommandationController, JournalController, AssistantController (Provider) |
-| `lib/views/` | Vue | Connexion, tableau de bord, ajout de parcelle (3 étapes), conseil expliqué, charte graphique |
-| `test/` | | Tests unitaires : moteur agronomique, référentiel des cultures, consignes du chatbot |
+## Stack technique
 
-## Données dans Firestore
+| Composant | Technologie |
+| --- | --- |
+| Framework mobile | Flutter (Dart `>=3.4.0 <4.0.0`) |
+| Gestion d'état | `provider` (`^6.1.2`) |
+| Backend & Auth | `firebase_core`, `firebase_auth`, `cloud_firestore` |
+| Notifications | `firebase_messaging` (FCM) |
+| Météo | API [Open-Meteo](https://open-meteo.com/) via `http` (`^1.2.2`) |
+| Interface | Material 3 (`material_ui`) |
+| Assistant IA | `firebase_ai` (Gemini Developer API via Firebase AI Logic), `image_picker` |
+| Carte et position | `flutter_map` (OpenStreetMap), `geolocator` |
+| Rappels locaux | `flutter_local_notifications`, `timezone`, `shared_preferences` |
 
+---
+
+## Prérequis
+
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) compatible avec Dart `>=3.4.0 <4.0.0`
+- Android Studio / SDK Android (ou un appareil physique en mode développeur)
+- *(Optionnel, pour utiliser votre propre projet Firebase)* [Firebase CLI](https://firebase.google.com/docs/cli) et `flutterfire_cli`
+
+---
+
+## Installation et lancement
+
+### 1. Cloner le dépôt et installer les dépendances
+
+```bash
+git clone https://github.com/talelelamriii/agrismart.git
+cd agrismart
+flutter pub get
 ```
-utilisateurs/{uid}                      profil de l'agriculteur, tokenFcm
-utilisateurs/{uid}/parcelles/{id}       parcelles et réserve d'eau du sol
-utilisateurs/{uid}/interventions/{id}   journal des irrigations et engrais
+
+### 2. Configuration Firebase
+
+Le projet inclut déjà une configuration Android (`firebase.json`, `lib/firebase_options.dart`, `android/app/google-services.json`).  
+Si vous souhaitez connecter **votre propre projet Firebase** :
+
+```bash
+dart pub global activate flutterfire_cli
+flutterfire configure
 ```
 
-## Fait / à faire
+Dans la console Firebase, vérifiez que les services suivants sont activés :
+- **Authentication** : fournisseur **Email/Mot de passe**
+- **Cloud Firestore** : base de données créée (identifiant `default`)
+- **Règles de sécurité** : Firestore Database → onglet **Règles** → coller le contenu de `firestore.rules` → **Publier**
+- **Firebase AI Logic** (chatbot) : **AI Logic** → **Commencer** → **Gemini Developer API** (gratuit, plan Spark). Aucune clé à copier dans le code ; le nom du modèle est dans `lib/services/assistant_service.dart`. Pour la démonstration, App Check n'est pas imposé (App Check → APIs → Firebase AI Logic → *Unenforce*).
+- **Compte expert agronome** : Firestore → `utilisateurs/{uid}` → champ `role` = `expert` (impossible depuis l'application, les règles l'interdisent)
 
-- Fait : inscription et connexion, ajout et liste des parcelles, prévisions Open-Meteo, calcul du conseil d'irrigation et de la date d'engrais, « J'ai irrigué » enregistré dans le journal, test du moteur.
-- Semaine 5 : carte Google Maps à l'étape 1, écrans journal, calendrier et profil, interface en arabe.
-- Semaine 6 : notification quotidienne (tâche planifiée), alerte sirocco, tests sur téléphone.
+### 3. Lancer l'application
 
-Ce code n'a pas encore été compilé : lancer `flutter analyze` après l'installation et corriger les éventuels avertissements de version.
+```bash
+flutter run
+```
 
-## Fonctionnalités (version 1.0)
+### 4. Vérification statique et tests unitaires
 
-| Domaine | Ce que fait l'application |
-|---|---|
-| Langue | Choix au premier lancement, français ou arabe (interface de droite à gauche), modifiable dans le profil |
-| Compte | Inscription (connexion automatique), connexion, mot de passe oublié, profil, déconnexion, suppression du compte |
-| Parcelles | Ajout en 3 étapes avec carte OpenStreetMap et bouton « Ma position » (GPS), 29 cultures rangées par famille (maraîchage, céréales et fourrages, arbres et vigne), modification, suppression |
-| Conseils | Irrigation du jour (FAO-56), engrais décalé avant pluie ou sirocco, météo 7 jours, « J'ai irrigué » avec annulation |
-| Calendrier | Programme des 7 prochains jours, toutes parcelles |
-| Journal | Historique, bilan du mois, ajout manuel, modification, suppression |
-| Notifications | Conseil du matin à l'heure choisie, alertes météo la veille à 18 h (programmées sur le téléphone, sans serveur) |
-| Alertes météo (V2) | Sirocco, fortes pluies, vent fort, avec conseils adaptés |
-| Économies (V2) | Eau utilisée par semaine comparée à la pratique habituelle, m³ et dinars économisés |
-| Assistant agronome | Chatbot (Gemini via Firebase AI Logic) qui connaît les parcelles et la météo de l'agriculteur ; diagnostic d'une plante malade à partir d'une photo (appareil photo ou galerie) ; réponses en français, en arabe ou en derja |
-| Expert agronome | Modifie les coefficients Kc, les doses d'engrais et les règles de calcul pour tous les agriculteurs |
-| Hors ligne | Dernière météo et données Firestore gardées sur le téléphone |
+Le moteur agronomique est totalement découplé de Flutter et de Firebase. Il peut être testé hors ligne sans émulateur :
 
-## Où se trouve le calcul des conseils ?
+```bash
+flutter analyze
+flutter test
+```
 
-Tout le calcul est dans `lib/services/moteur_agronomique.dart` (classe `MoteurAgronomique`), sans Flutter ni Firebase :
+---
 
-1. `MeteoService` lit l'ET0 du jour sur Open-Meteo (évapotranspiration de référence, mm).
-2. `Culture.kcAuJour()` (`lib/models/culture.dart`) donne le coefficient Kc selon le stade de la culture.
-3. `calculerETc()` : **ETc = Kc × ET0** (méthode FAO-56).
-4. `besoinIrrigation()` : pas d'irrigation si la réserve du sol est à 45 % ou plus, ou si 5 mm de pluie ou plus sont prévus sous 48 h ;
-   sinon besoin des 3 prochains jours − 80 % de la pluie, ÷ efficience du système, × 10 × surface = m³, ÷ débit de la pompe = heures.
-5. `planIrrigation()` : programme de la semaine ; `planifierEngrais()` : engrais décalé avant une forte pluie ou un sirocco.
+## Architecture du projet (MVC)
 
-Les valeurs (Kc, sols, seuils) sont dans `lib/data/referentiel.dart`. `RecommandationController` appelle le moteur ;
-`test/moteur_agronomique_test.dart` vérifie les calculs.
+Le projet suit une architecture **Modèle-Vue-Contrôleur (MVC)** alignée sur le diagramme de classes :
 
-## Mise en place sur Firebase (une seule fois)
+```text
+lib/
+├── main.dart                     # Point d'entrée : Firebase, Providers, langue
+├── firebase_options.dart         # Configuration générée par FlutterFire
+├── models/                       # Entités métier : Parcelle, Culture (Kc FAO-56), Recommandation, Intervention…
+├── data/
+│   ├── referentiel.dart          # 29 cultures, sols, systèmes, plans d'engrais, seuils métier
+│   ├── gouvernorats.dart         # 24 gouvernorats et coordonnées
+│   └── base.dart                 # Base Firestore « default »
+├── l10n/                         # Traductions arabes, t('…')
+├── services/                     # Logique métier et intégrations externes
+│   ├── moteur_agronomique.dart   # ★ Calculs FAO-56 : bilan hydrique, irrigation, engrais
+│   ├── meteo_service.dart        # Open-Meteo (7 jours) + cache hors ligne
+│   ├── assistant_service.dart    # Chatbot : Gemini via Firebase AI Logic (texte + photo)
+│   ├── consigne_assistant.dart   # Consignes et contexte des parcelles envoyés au chatbot
+│   ├── alertes.dart              # Sirocco, fortes pluies, vent fort
+│   ├── rappel_service.dart       # Notifications locales du matin et de la veille
+│   ├── referentiel_service.dart  # Valeurs de l'expert (Firestore)
+│   ├── localisation_service.dart # GPS
+│   ├── auth_service.dart
+│   └── notification_service.dart # Jeton FCM
+├── repositories/                 # Accès Cloud Firestore : parcelles, interventions
+├── controllers/                  # ChangeNotifier / Provider
+│   ├── auth_controller.dart
+│   ├── parcelle_controller.dart
+│   ├── recommandation_controller.dart  # Appelle le moteur agronomique
+│   ├── journal_controller.dart
+│   ├── reglages_controller.dart
+│   └── assistant_controller.dart       # Conversation du chatbot
+└── views/                        # Écrans : connexion, accueil, parcelle (carte), conseil, calendrier,
+                                  # journal, assistant, alertes, économies, profil, expert
+test/
+├── moteur_agronomique_test.dart  # Calculs FAO-56
+├── referentiel_test.dart         # Cultures, Kc, engrais, traductions
+└── assistant_test.dart           # Consignes du chatbot
+```
 
-1. **Règles de sécurité** : console Firebase → Firestore Database → onglet **Règles** → coller le contenu de `firestore.rules` → **Publier**.
-2. **Compte expert agronome** : Firestore → collection `utilisateurs` → document du compte → champ `role` → valeur `expert`.
-   Ce rôle ne peut pas être obtenu depuis l'application (les règles l'interdisent).
-3. **Assistant agronome (chatbot)** : console Firebase → **AI Logic** → **Commencer** → choisir **Gemini Developer API**
-   (gratuit, plan Spark). Aucune clé n'est à copier dans le code. Le nom du modèle est dans `lib/services/assistant_service.dart`.
+---
+
+## Moteur agronomique (FAO-56)
+
+**Où est le code ?** Tout le calcul est dans `lib/services/moteur_agronomique.dart` (classe `MoteurAgronomique`, sans Flutter ni Firebase), appelé par `RecommandationController` :
+
+1. `MeteoService` lit l'$ET_0$ du jour sur Open-Meteo ;
+2. `Culture.kcAuJour()` (`lib/models/culture.dart`) donne le Kc selon le stade de la culture ;
+3. `calculerETc()` : $ET_c = K_c \times ET_0$ ;
+4. `besoinIrrigation()` : décision et dose du jour ; `planIrrigation()` : programme de la semaine ; `planifierEngrais()` : date de l'engrais.
+
+Les calculs implémentés dans `lib/services/moteur_agronomique.dart` s'appuient sur le référentiel de `lib/data/referentiel.dart` *(valeurs de référence à valider par un expert agronome)* :
+
+- **Évapotranspiration culturale** : $ET_c = K_c(\text{jour}) \times ET_0$
+- **Déclenchement de l'irrigation** : conseillée si la réserve d'eau du sol passe sous **45 %** et que les précipitations prévues sous 48 h sont inférieures à **5 mm**.
+- **Volume à apporter** : besoin net sur les 3 prochains jours (en déduisant **80 %** de pluie efficace, minimum 4 mm), divisé par l'efficience du système d'irrigation, puis converti en $\text{m}^3$ ($1\text{ mm} \times 1\text{ ha} = 10\text{ m}^3$) et en heures de pompage si le débit est renseigné.
+- **Mise à jour post-irrigation** : la confirmation remonte la réserve du sol à **85 %**.
+
+### Référentiel intégré
+
+- **29 cultures** (Kc : FAO-56, tableau 12 ; stades : tableau 11, climat méditerranéen) :
+  - *Maraîchage* : tomate, piment, pomme de terre, pastèque, melon, oignon, ail, carotte, laitue, artichaut, fraise, fève, petit pois, concombre, courgette, aubergine ;
+  - *Céréales et fourrages* : blé, orge, maïs, luzerne ;
+  - *Arbres et vigne* : olivier, agrumes, palmier dattier, vigne, amandier, pêcher et abricotier, pommier et poirier, grenadier, figuier (Kc moyen annuel).
+- **Sols (réserve utile)** : Sableux (`60 mm`), Limoneux (`100 mm`), Argileux (`140 mm`), Non précisé (`90 mm`).
+- **Systèmes d'irrigation (efficience)** : Goutte-à-goutte (`90 %`), Aspersion (`75 %`), Gravitaire (`60 %`).
+- **Gouvernorats** : les 24 gouvernorats de Tunisie, avec détection du plus proche par GPS.
+
+---
+
+## Modèle de données Firestore
+
+```text
+utilisateurs/{uid}                      # Profil de l'agriculteur (nom, email, gouvernorat, langue, unité, tokenFcm)
+utilisateurs/{uid}/parcelles/{id}       # Caractéristiques des parcelles et réserve d'eau actuelle
+utilisateurs/{uid}/interventions/{id}   # Historique des irrigations et apports d'engrais
+referentiel/actuel                      # Coefficients et règles modifiés par l'expert agronome
+```
+
+---

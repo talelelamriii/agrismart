@@ -39,6 +39,9 @@ class _ConseilScreenState extends State<ConseilScreen> {
       content: Text(err ??
           t('Irrigation enregistrée. Réserve du sol remise à {pct} %.', {'pct': (Referentiel.reserveApresIrrigation * 100).round()})),
       action: err != null ? null : SnackBarAction(label: t('Annuler'), onPressed: () => c.annulerDerniereIrrigation(uid, p)),
+      // Avec un bouton « Annuler », Flutter garderait le message affiché indéfiniment.
+      persist: false,
+      duration: const Duration(seconds: 6),
     ));
   }
 

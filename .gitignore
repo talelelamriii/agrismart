@@ -46,3 +46,12 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Séquences vidéo de la démonstration (trop lourdes pour GitHub)
+/videos/
+
+apk/
+outils/
+
+apk/
+outils/
